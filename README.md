@@ -18,6 +18,7 @@ python3 -c "from shortener import *; s=Shortener(); s.shorten('https://example.c
 - Custom aliases via Shortener.shorten(url, alias=None)
 - URL validation and persistence
 - Persisted hit counters with Shortener.stats()
+- Shorten several URLs at once with Shortener.shorten_many(urls, aliases=None)
 - Resolve several codes at once with Shortener.resolve_many(codes)
 - Delete short codes with Shortener.delete(code)
 - Inspect all links with Shortener.list_links()
