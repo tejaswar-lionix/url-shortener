@@ -186,5 +186,69 @@ class TopLinksTests(unittest.TestCase):
             Shortener().top_links(0)
 
 
+class ShortenManyTests(unittest.TestCase):
+    def test_multiple_codes_resolve(self):
+        shortener = Shortener()
+        urls = ["https://a.com", "https://b.com"]
+        codes = shortener.shorten_many(url for url in urls)
+        self.assertEqual(len(codes), 2)
+        self.assertEqual([shortener.resolve(code) for code in codes], urls)
+
+    def test_aliases_are_honored(self):
+        shortener = Shortener()
+        codes = shortener.shorten_many(
+            ["https://a.com", "https://b.com"],
+            aliases=["first-link", "second-link"],
+        )
+        self.assertEqual(codes, ["first-link", "second-link"])
+        self.assertEqual(shortener.resolve("first-link"), "https://a.com")
+        self.assertEqual(shortener.resolve("second-link"), "https://b.com")
+
+    def test_length_mismatch_raises(self):
+        shortener = Shortener()
+        with self.assertRaises(ValueError):
+            shortener.shorten_many(["https://a.com"], aliases=["one", "two"])
+        self.assertEqual(shortener.list_links(), {})
+
+    def test_invalid_alias_raises_without_changes(self):
+        shortener = Shortener()
+        with self.assertRaises(ValueError):
+            shortener.shorten_many(["https://a.com"], aliases=["ab"])
+        self.assertEqual(shortener.list_links(), {})
+
+    def test_duplicate_alias_in_batch_raises(self):
+        shortener = Shortener()
+        with self.assertRaises(ValueError):
+            shortener.shorten_many(
+                ["https://a.com", "https://b.com"],
+                aliases=["same-link", "same-link"],
+            )
+        self.assertEqual(shortener.list_links(), {})
+
+    def test_already_used_alias_raises(self):
+        shortener = Shortener()
+        shortener.shorten("https://existing.com", alias="used-link")
+        with self.assertRaises(ValueError):
+            shortener.shorten_many(["https://a.com"], aliases=["used-link"])
+        self.assertEqual(
+            shortener.list_links(),
+            {"used-link": "https://existing.com"},
+        )
+
+    def test_invalid_url_causes_no_state_change(self):
+        shortener = Shortener()
+        with self.assertRaises(ValueError):
+            shortener.shorten_many(
+                ["https://a.com", "not-a-url", "https://c.com"]
+            )
+        self.assertEqual(shortener.list_links(), {})
+        self.assertEqual(shortener.shorten("https://a.com"), encode_id(1))
+
+    def test_empty_input_returns_empty_list(self):
+        shortener = Shortener()
+        self.assertEqual(shortener.shorten_many([]), [])
+        self.assertEqual(shortener.list_links(), {})
+
+
 if __name__ == "__main__":
     unittest.main()
