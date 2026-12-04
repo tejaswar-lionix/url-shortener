@@ -43,6 +43,41 @@ class Shortener:
         self._persist()
         return code
 
+    def shorten_many(self, urls, aliases=None):
+        """Shorten several URLs after validating the whole batch."""
+        urls = list(urls)
+        if aliases is not None:
+            aliases = list(aliases)
+            if len(aliases) != len(urls):
+                raise ValueError("aliases must match the number of urls")
+        for url in urls:
+            if not url.startswith(("http://", "https://")):
+                raise ValueError("url must start with http:// or https://")
+        if aliases is not None:
+            seen = set()
+            for alias in aliases:
+                if alias is None:
+                    continue
+                if not ALIAS_PATTERN.match(alias):
+                    raise ValueError("alias must be 3-32 letters, digits, _ or -")
+                if alias in self._urls:
+                    raise ValueError("alias already in use")
+                if alias in seen:
+                    raise ValueError("duplicate alias in batch")
+                seen.add(alias)
+        codes = []
+        for index, url in enumerate(urls):
+            alias = aliases[index] if aliases is not None else None
+            if alias is not None:
+                code = alias
+            else:
+                self._counter += 1
+                code = encode_id(self._counter)
+            self._urls[code] = url
+            codes.append(code)
+        self._persist()
+        return codes
+
     def resolve(self, code):
         if code not in self._urls:
             return None
